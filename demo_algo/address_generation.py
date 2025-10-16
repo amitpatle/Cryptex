@@ -136,12 +136,17 @@ class AddressGenerator:
     def keccak256(data: bytes) -> bytes:
         """
         Keccak-256 hash function (used by Ethereum)
-        Simplified implementation - in production use a proper library
+        Uses pysha3 if available, else falls back to hashlib.sha3_256 (not recommended for production)
         """
-        # This is a simplified version - use hashlib or pycryptodome in production
-        import hashlib
-        # Note: This uses SHA3-256, not Keccak-256. Use proper library for production.
-        return hashlib.sha3_256(data).digest()
+        try:
+            import sha3  # pysha3
+            k = sha3.keccak_256()
+            k.update(data)
+            return k.digest()
+        except ImportError:
+            import hashlib
+            # Fallback: SHA3-256 (not identical to Keccak-256)
+            return hashlib.sha3_256(data).digest()
     
     @staticmethod
     def to_checksum_address(address: str) -> str:
@@ -259,59 +264,63 @@ def demo_address_generation():
     """Demonstrate address generation algorithms"""
     print("=== Cryptocurrency Address Generation Demo ===\n")
     
-    # Sample public keys (compressed and uncompressed)
-    compressed_pubkey = bytes.fromhex("0279BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798")
-    uncompressed_pubkey = bytes.fromhex("0479BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8")
-    
+    # Generate valid EC public keys using ecdsa
+    from ecdsa import SECP256k1, SigningKey
+    print("Generating valid EC public keys for demo...")
+    sk = SigningKey.generate(curve=SECP256k1)
+    vk = sk.verifying_key
+    uncompressed_pubkey = b'\x04' + vk.to_string()
+    # Compressed public key
+    prefix = b'\x02' if vk.to_string()[-1] % 2 == 0 else b'\x03'
+    compressed_pubkey = prefix + vk.to_string()[:32]
+
     print("Sample Public Keys:")
     print(f"Compressed:   {compressed_pubkey.hex()}")
     print(f"Uncompressed: {uncompressed_pubkey.hex()}")
     print()
-    
+
     # Bitcoin addresses
     print("1. Bitcoin Addresses:")
     btc_address_compressed = AddressGenerator.generate_bitcoin_address(compressed_pubkey)
     btc_address_uncompressed = AddressGenerator.generate_bitcoin_address(uncompressed_pubkey)
     btc_testnet = AddressGenerator.generate_bitcoin_address(compressed_pubkey, testnet=True)
-    
+
     print(f"   Mainnet (compressed):   {btc_address_compressed}")
     print(f"   Mainnet (uncompressed): {btc_address_uncompressed}")
     print(f"   Testnet:                {btc_testnet}")
-    
+
     # SegWit addresses
     print("\n2. SegWit Addresses:")
     segwit_mainnet = AddressGenerator.generate_segwit_address(compressed_pubkey)
     segwit_testnet = AddressGenerator.generate_segwit_address(compressed_pubkey, testnet=True)
     print(f"   Mainnet: {segwit_mainnet}")
     print(f"   Testnet: {segwit_testnet}")
-    
+
     # Ethereum addresses
     print("\n3. Ethereum Addresses:")
     eth_address = AddressGenerator.generate_ethereum_address(uncompressed_pubkey)
     print(f"   Address: {eth_address}")
-    
+
     # Litecoin addresses
     print("\n4. Litecoin Addresses:")
     ltc_address = AddressGenerator.generate_litecoin_address(compressed_pubkey)
     ltc_testnet = AddressGenerator.generate_litecoin_address(compressed_pubkey, testnet=True)
     print(f"   Mainnet: {ltc_address}")
     print(f"   Testnet: {ltc_testnet}")
-    
-    # Generate addresses for multiple keys
-    print("\n5. Multiple Address Generation:")
-    import secrets
+
+    # Generate addresses for multiple valid keys
+    print("\n5. Multiple Address Generation (valid EC keys):")
     for i in range(3):
-        # Generate random public key for demo
-        random_key = secrets.token_bytes(33)
-        random_key = b'\x02' + random_key[1:]  # Make it compressed format
-        
-        btc_addr = AddressGenerator.generate_bitcoin_address(random_key)
-        ltc_addr = AddressGenerator.generate_litecoin_address(random_key)
-        
+        sk = SigningKey.generate(curve=SECP256k1)
+        vk = sk.verifying_key
+        prefix = b'\x02' if vk.to_string()[-1] % 2 == 0 else b'\x03'
+        compressed = prefix + vk.to_string()[:32]
+        btc_addr = AddressGenerator.generate_bitcoin_address(compressed)
+        ltc_addr = AddressGenerator.generate_litecoin_address(compressed)
         print(f"   Set {i+1}:")
         print(f"     Bitcoin:  {btc_addr}")
         print(f"     Litecoin: {ltc_addr}")
-    
+
     print("\n=== Demo Complete ===")
 
 

@@ -1,69 +1,58 @@
-import React from 'react';
-import { Wallet } from '../types/wallet';
-import { Bitcoin, DollarSign, TrendingUp, TrendingDown } from 'lucide-react';
+import { Wallet, RefreshCw, Send, Trash2 } from 'lucide-react';
+import type { Wallet as WalletType } from '../types/wallet';
 
 interface WalletCardProps {
-  wallet: Wallet;
-  price: number;
-  change24h: number;
-  onClick: () => void;
+  wallet: WalletType;
+  onRefresh: (wallet: WalletType) => void;
+  onSend: (wallet: WalletType) => void;
+  onDelete: (id: string) => void;
 }
 
-export const WalletCard: React.FC<WalletCardProps> = ({ wallet, price, change24h, onClick }) => {
-  const getCurrencyIcon = (currency: string) => {
-    switch (currency.toLowerCase()) {
-      case 'bitcoin':
-      case 'btc':
-        return <Bitcoin className="w-8 h-8 text-orange-500" />;
-      case 'ethereum':
-      case 'eth':
-        return <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-sm">Ξ</div>;
-      case 'litecoin':
-      case 'ltc':
-        return <div className="w-8 h-8 bg-gradient-to-br from-gray-400 to-gray-600 rounded-full flex items-center justify-center text-white font-bold text-sm">Ł</div>;
-      default:
-        return <DollarSign className="w-8 h-8 text-green-500" />;
-    }
-  };
-
-  const usdValue = wallet.balance * price;
-  const isPositiveChange = change24h >= 0;
-
+export function WalletCard({ wallet, onRefresh, onSend, onDelete }: WalletCardProps) {
   return (
-    <div 
-      onClick={onClick}
-      className="bg-white/80 backdrop-blur-lg rounded-2xl p-6 shadow-xl border border-white/20 hover:bg-white/90 transition-all duration-300 cursor-pointer transform hover:scale-105"
-    >
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center space-x-3">
-          {getCurrencyIcon(wallet.currency)}
+    <div className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="bg-blue-100 p-3 rounded-full">
+            <Wallet className="w-6 h-6 text-blue-600" />
+          </div>
           <div>
-            <h3 className="font-semibold text-gray-800">{wallet.name}</h3>
-            <p className="text-sm text-gray-500">{wallet.currency}</p>
+            <h3 className="font-semibold text-lg text-gray-800">{wallet.name}</h3>
+            <p className="text-sm text-gray-500 font-mono">
+              {wallet.address.slice(0, 10)}...{wallet.address.slice(-8)}
+            </p>
           </div>
         </div>
-        <div className={`flex items-center space-x-1 ${isPositiveChange ? 'text-green-600' : 'text-red-600'}`}>
-          {isPositiveChange ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-          <span className="text-sm font-medium">{change24h.toFixed(2)}%</span>
-        </div>
+        <button
+          onClick={() => onDelete(wallet.id)}
+          className="text-red-500 hover:text-red-700 transition-colors"
+          title="Delete wallet"
+        >
+          <Trash2 className="w-5 h-5" />
+        </button>
       </div>
 
-      <div className="space-y-2">
-        <div>
-          <p className="text-2xl font-bold text-gray-800">
-            {wallet.balance.toFixed(6)} {wallet.currency}
-          </p>
-          <p className="text-lg text-gray-600">
-            ${usdValue.toFixed(2)} USD
-          </p>
-        </div>
-        
-        <div className="pt-2">
-          <p className="text-xs text-gray-400 truncate">
-            {wallet.address}
-          </p>
-        </div>
+      <div className="mb-4">
+        <p className="text-sm text-gray-600 mb-1">Balance</p>
+        <p className="text-2xl font-bold text-gray-900">{wallet.balance.toFixed(4)} ETH</p>
+      </div>
+
+      <div className="flex gap-2">
+        <button
+          onClick={() => onRefresh(wallet)}
+          className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+        >
+          <RefreshCw className="w-4 h-4" />
+          Refresh
+        </button>
+        <button
+          onClick={() => onSend(wallet)}
+          className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          <Send className="w-4 h-4" />
+          Send
+        </button>
       </div>
     </div>
   );
-};
+}
